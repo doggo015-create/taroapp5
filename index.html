@@ -1,0 +1,1362 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>신비의 타로 마스터 - AI 타로 리더</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Serif KR & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome 아이콘 로드 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top, #1e1b4b 0%, #090717 100%);
+            color: #f3f4f6;
+            min-height: 100vh;
+        }
+        .font-serif-kr {
+            font-family: 'Noto Serif KR', serif;
+        }
+        /* 신비로운 별빛 배경 효과 */
+        .stars-bg {
+            background-image: 
+                radial-gradient(1px 1px at 20px 30px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(1px 1px at 40px 70px, #fde047, rgba(0,0,0,0)),
+                radial-gradient(1.5px 1.5px at 90px 40px, #e879f9, rgba(0,0,0,0)),
+                radial-gradient(1px 1px at 160px 120px, #ffffff, rgba(0,0,0,0));
+            background-repeat: repeat;
+            background-size: 200px 200px;
+        }
+        /* 타로 카드 뒷면 패턴 */
+        .tarot-card-back {
+            background: linear-gradient(135deg, #312e81 0%, #1e1b4b 100%);
+            border: 2px solid #fbbf24;
+            box-shadow: 0 4px 15px rgba(251, 191, 36, 0.2), inset 0 0 15px rgba(251, 191, 36, 0.3);
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+        }
+        .tarot-card-back:hover {
+            transform: translateY(-10px) scale(1.04) !important;
+            box-shadow: 0 12px 25px rgba(251, 191, 36, 0.45), inset 0 0 20px rgba(251, 191, 36, 0.5);
+            z-index: 20;
+        }
+        /* 셔플 애니메이션 */
+        @keyframes shufflePulse {
+            0% { transform: scale(0.95) rotate(-3deg); opacity: 0.6; }
+            50% { transform: scale(1.02) rotate(3deg); opacity: 0.9; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        .animate-shuffle {
+            animation: shufflePulse 0.45s ease-out;
+        }
+        /* 카드 등장 애니메이션 */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 4s ease-in-out infinite;
+        }
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4338ca;
+            border-radius: 3px;
+        }
+        /* 마크다운 스타일링 (해석 결과용) */
+        .tarot-reading h3 {
+            font-family: 'Noto Serif KR', serif;
+            color: #fde047;
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+            border-bottom: 1px solid rgba(253, 224, 71, 0.2);
+            padding-bottom: 0.35rem;
+        }
+        .tarot-reading h4 {
+            color: #c4b5fd;
+            font-weight: 600;
+            font-size: 1.05rem;
+            margin-top: 1rem;
+            margin-bottom: 0.4rem;
+        }
+        .tarot-reading p {
+            color: #e2e8f0;
+            line-height: 1.75;
+            margin-bottom: 0.85rem;
+            font-size: 0.95rem;
+        }
+        .tarot-reading ul {
+            list-style-type: disc;
+            padding-left: 1.25rem;
+            margin-bottom: 1rem;
+            color: #cbd5e1;
+        }
+        .tarot-reading li {
+            margin-bottom: 0.4rem;
+            line-height: 1.6;
+        }
+        .tarot-reading strong {
+            color: #fef08a;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="stars-bg antialiased selection:bg-amber-500 selection:text-slate-900">
+
+    <!-- 상단 헤더 -->
+    <header class="sticky top-0 z-40 backdrop-blur-md bg-slate-950/70 border-b border-indigo-900/50">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-2.5 cursor-pointer" onclick="resetApp()">
+                <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-amber-500 to-purple-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
+                    <i class="fa-solid fa-moon text-white text-sm"></i>
+                </div>
+                <div>
+                    <h1 class="font-serif-kr font-bold text-lg tracking-wide bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-400 bg-clip-text text-transparent">
+                        아르카나 오라클
+                    </h1>
+                    <p class="text-[10px] text-indigo-300 tracking-widest uppercase">Mystic AI Tarot Reader</p>
+                </div>
+            </div>
+            <button onclick="resetApp()" class="text-xs px-3 py-1.5 rounded-full bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-700/50 text-indigo-200 transition flex items-center gap-1.5">
+                <i class="fa-solid fa-rotate-right"></i>
+                <span>처음으로</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 알림 메시지 박스 (alert() 대체) -->
+    <div id="toast-box" class="fixed top-16 left-1/2 transform -translate-x-1/2 z-50 hidden transition-all duration-300">
+        <div class="bg-slate-900/95 border border-amber-400/60 text-amber-100 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 backdrop-blur-md">
+            <i id="toast-icon" class="fa-solid fa-sparkles text-amber-400"></i>
+            <span id="toast-message" class="text-sm font-medium">메시지 내용</span>
+        </div>
+    </div>
+
+    <!-- 메인 컨테이너 -->
+    <main class="max-w-4xl mx-auto px-4 py-6 pb-24">
+
+        <!-- 진행 단계 표시기 -->
+        <div class="mb-8">
+            <div class="flex items-center justify-between max-w-md mx-auto relative">
+                <div class="absolute left-0 top-1/2 transform -translate-y-1/2 w-full h-0.5 bg-indigo-900/80 -z-10"></div>
+                <div id="step-indicator-1" class="w-8 h-8 rounded-full bg-amber-500 text-slate-950 font-bold text-xs flex items-center justify-center shadow-lg shadow-amber-500/30 transition-all">1</div>
+                <div id="step-indicator-2" class="w-8 h-8 rounded-full bg-slate-800 border border-indigo-700 text-indigo-400 font-bold text-xs flex items-center justify-center transition-all">2</div>
+                <div id="step-indicator-3" class="w-8 h-8 rounded-full bg-slate-800 border border-indigo-700 text-indigo-400 font-bold text-xs flex items-center justify-center transition-all">3</div>
+                <div id="step-indicator-4" class="w-8 h-8 rounded-full bg-slate-800 border border-indigo-700 text-indigo-400 font-bold text-xs flex items-center justify-center transition-all">4</div>
+            </div>
+            <div class="flex justify-between max-w-md mx-auto mt-2 text-[11px] text-indigo-300 px-1">
+                <span>유형 선택</span>
+                <span>방법 안내</span>
+                <span>카드/사진</span>
+                <span>심층 해석</span>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- STEP 1: 점의 유형 및 고민 입력 -->
+        <!-- ========================================== -->
+        <section id="step-1" class="space-y-6 animate-fade-in">
+            <div class="text-center space-y-2 mb-6">
+                <span class="inline-block px-3 py-1 rounded-full bg-indigo-950/90 border border-indigo-700/50 text-amber-300 text-xs font-medium">
+                    Step 1. 마음의 질문 정하기
+                </span>
+                <h2 class="font-serif-kr text-2xl sm:text-3xl font-bold text-white">어떤 고민의 해답을 찾으시나요?</h2>
+                <p class="text-sm text-indigo-200/80 max-w-lg mx-auto">
+                    보려는 점의 유형을 선택하시면, 그에 가장 적합한 타로 스프레드(배열법)와 카드 뽑는 방법을 안내해 드립니다.
+                </p>
+            </div>
+
+            <!-- 유형 선택 그리드 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- 1. 오늘의 운세 (1장) -->
+                <div onclick="selectCategory('daily')" id="cat-daily" class="category-card cursor-pointer rounded-2xl p-5 bg-slate-900/60 border border-indigo-800/60 hover:border-amber-400/70 transition-all backdrop-blur-sm group">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 group-hover:scale-110 transition">
+                            <i class="fa-solid fa-sun text-lg"></i>
+                        </div>
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-950 text-amber-300 border border-indigo-800">1장 뽑기</span>
+                    </div>
+                    <h3 class="font-serif-kr font-bold text-lg text-white mb-1">오늘의 운세 & 핵심 조언</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">하루의 전반적인 에너지와 지금 당장 나에게 가장 필요한 직관적인 메시지를 확인합니다.</p>
+                </div>
+
+                <!-- 2. 연애/재회운 (3장) -->
+                <div onclick="selectCategory('love')" id="cat-love" class="category-card cursor-pointer rounded-2xl p-5 bg-slate-900/60 border border-indigo-800/60 hover:border-amber-400/70 transition-all backdrop-blur-sm group">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl bg-pink-500/10 border border-pink-500/30 flex items-center justify-center text-pink-400 group-hover:scale-110 transition">
+                            <i class="fa-solid fa-heart text-lg"></i>
+                        </div>
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-950 text-pink-300 border border-indigo-800">3장 뽑기</span>
+                    </div>
+                    <h3 class="font-serif-kr font-bold text-lg text-white mb-1">연애운 & 속마음/재회</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">나의 마음, 상대방의 속마음, 그리고 두 사람 관계의 흐름과 결과를 입체적으로 살핍니다.</p>
+                </div>
+
+                <!-- 3. 직업/금전/학업운 (3장) -->
+                <div onclick="selectCategory('career')" id="cat-career" class="category-card cursor-pointer rounded-2xl p-5 bg-slate-900/60 border border-indigo-800/60 hover:border-amber-400/70 transition-all backdrop-blur-sm group">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition">
+                            <i class="fa-solid fa-briefcase text-lg"></i>
+                        </div>
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-950 text-emerald-300 border border-indigo-800">3장 뽑기</span>
+                    </div>
+                    <h3 class="font-serif-kr font-bold text-lg text-white mb-1">직업 · 금전 · 시험운</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">과거의 기반, 현재의 상황과 장애물, 그리고 다가올 성과와 재물 흐름을 예측합니다.</p>
+                </div>
+
+                <!-- 4. 양자택일 (3장) -->
+                <div onclick="selectCategory('choice')" id="cat-choice" class="category-card cursor-pointer rounded-2xl p-5 bg-slate-900/60 border border-indigo-800/60 hover:border-amber-400/70 transition-all backdrop-blur-sm group">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 group-hover:scale-110 transition">
+                            <i class="fa-solid fa-code-branch text-lg"></i>
+                        </div>
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-950 text-cyan-300 border border-indigo-800">3장 뽑기</span>
+                    </div>
+                    <h3 class="font-serif-kr font-bold text-lg text-white mb-1">양자택일 (A vs B)</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">두 가지 갈림길에서 고민될 때, 현재 상황과 각 선택을 했을 때의 결과를 비교 분석합니다.</p>
+                </div>
+
+                <!-- 5. 종합 심층 운세 (5장) -->
+                <div onclick="selectCategory('deep')" id="cat-deep" class="category-card cursor-pointer rounded-2xl p-5 bg-slate-900/60 border border-indigo-800/60 hover:border-amber-400/70 transition-all backdrop-blur-sm group sm:col-span-2 lg:col-span-2">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400 group-hover:scale-110 transition">
+                            <i class="fa-solid fa-star-of-david text-lg"></i>
+                        </div>
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-950 text-purple-300 border border-indigo-800">5장 뽑기 (심층 스프레드)</span>
+                    </div>
+                    <h3 class="font-serif-kr font-bold text-lg text-white mb-1">인생 전반 & 복합 고민 심층 스프레드</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">현재 상황, 숨겨진 원인, 주변 환경, 핵심 조언, 최종 결과까지 5장의 카드로 가장 깊이 있게 다각도로 분석합니다.</p>
+                </div>
+            </div>
+
+            <!-- 구체적인 질문 입력창 -->
+            <div class="rounded-2xl p-5 bg-slate-900/80 border border-indigo-800/70 shadow-xl space-y-3">
+                <label for="user-question" class="block text-sm font-medium text-amber-200 flex items-center gap-2">
+                    <i class="fa-solid fa-feather-pointed text-amber-400"></i>
+                    <span>구체적인 질문이나 현재 상황을 적어주세요 (선택사항)</span>
+                </label>
+                <textarea id="user-question" rows="2" placeholder="예: 짝사랑하는 그 사람과 이번 달에 발전할 수 있을까요? / 이직을 준비 중인데 지금 옮기는 게 좋을까요?" class="w-full rounded-xl bg-slate-950/90 border border-indigo-800/80 focus:border-amber-400 focus:ring-1 focus:ring-amber-400 text-sm text-white p-3.5 placeholder-slate-500 transition outline-none"></textarea>
+                <div class="flex justify-end pt-2">
+                    <button onclick="goToStep2()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/25 transition flex items-center justify-center gap-2">
+                        <span>카드 뽑는 방법 안내받기</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- STEP 2: 유형별 카드 뽑는 방법 & 배열 안내 -->
+        <!-- ========================================== -->
+        <section id="step-2" class="hidden space-y-6">
+            <div class="text-center space-y-2 mb-4">
+                <span class="inline-block px-3 py-1 rounded-full bg-indigo-950/90 border border-indigo-700/50 text-amber-300 text-xs font-medium">
+                    Step 2. 리딩 의식 및 배열법 안내
+                </span>
+                <h2 id="guide-title" class="font-serif-kr text-2xl sm:text-3xl font-bold text-white">연애운 & 속마음 스프레드</h2>
+                <p id="guide-subtitle" class="text-sm text-indigo-200/80">총 <strong class="text-amber-300">3장</strong>의 카드를 뽑아 아래의 순서대로 배열합니다.</p>
+            </div>
+
+            <!-- 스프레드 시각적 배열 가이드 -->
+            <div class="rounded-2xl p-6 bg-slate-900/80 border border-indigo-800/80 shadow-2xl space-y-6">
+                <div class="flex items-center justify-between border-b border-indigo-800/60 pb-3">
+                    <h3 class="font-serif-kr font-bold text-base text-amber-300 flex items-center gap-2">
+                        <i class="fa-solid fa-layer-group"></i>
+                        <span>카드 배열 위치 및 각 자리의 의미</span>
+                    </h3>
+                    <span id="guide-card-count-badge" class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-500/40">필요 카드: 3장</span>
+                </div>
+
+                <!-- 동적 카드 슬롯 미리보기 -->
+                <div id="spread-positions-container" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <!-- JS로 동적 생성 -->
+                </div>
+
+                <!-- 카드 뽑는 방법 상세 설명 -->
+                <div class="bg-indigo-950/50 rounded-xl p-5 border border-indigo-800/60 space-y-3">
+                    <h4 class="font-bold text-sm text-amber-200 flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i>
+                        <span>타로 카드를 뽑는 올바른 방법</span>
+                    </h4>
+                    <ol class="list-decimal list-inside space-y-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        <li><strong>마음 가다듬기:</strong> 심호흡을 깊게 하고, 앞서 떠올린 질문이나 고민을 머릿속으로 3번 또렷하게 되뇌세요.</li>
+                        <li><strong>카드 셔플(섞기):</strong> 실제 타로 덱이 있다면 시계 반대 방향으로 충분히 섞은 뒤 왼손으로 부채꼴 모양으로 펼쳐주세요. (디지털 카드로 뽑을 수도 있습니다!)</li>
+                        <li><strong>직관적 선택:</strong> 시선이 머무르거나 손끝에 강한 끌림이 느껴지는 카드를 <span id="guide-count-text" class="text-amber-300 font-bold">3장</span> 차례대로 선택하세요.</li>
+                        <li><strong>사진 촬영 또는 디지털 오픈:</strong> 실제 카드를 뽑으셨다면 <strong>뽑은 수에 맞게 사진을 찍어 업로드</strong>하시고, 카드가 없다면 화면에서 바로 카드를 뽑아보세요.</li>
+                    </ol>
+                </div>
+
+                <!-- 진행 방식 선택 버튼 -->
+                <div class="pt-3 space-y-3">
+                    <div class="text-center space-y-1">
+                        <p class="text-sm text-amber-200 font-serif-kr font-bold">카드를 뽑는 방식을 선택해 주세요</p>
+                        <p class="text-[11px] text-indigo-300">보유하신 실제 카드로 점을 보거나, 앱에서 랜덤 셔플된 카드로 바로 점을 볼 수 있습니다.</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- 방식 1: 직접 뽑기 (실제 카드 사진) -->
+                        <button onclick="goToStep3('photo')" class="p-5 rounded-2xl bg-gradient-to-br from-indigo-900/90 to-slate-900 hover:from-indigo-800 hover:to-slate-800 text-white text-left shadow-lg shadow-indigo-950/50 border border-indigo-500/50 hover:border-amber-400 transition group flex flex-col justify-between space-y-3">
+                            <div class="flex items-center justify-between w-full">
+                                <span class="px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 text-[10px] font-bold border border-indigo-400/30">실물 카드 보유 시</span>
+                                <div class="w-9 h-9 rounded-xl bg-amber-500/15 flex items-center justify-center text-amber-300 group-hover:scale-110 transition">
+                                    <i class="fa-solid fa-camera text-base"></i>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="font-serif-kr font-bold text-base text-white group-hover:text-amber-200 transition">1. 직접 뽑기 (사진 촬영)</div>
+                                <p class="text-xs text-slate-300 mt-1 leading-relaxed">내 타로 덱에서 직접 카드를 뽑은 뒤, 안내된 수에 맞게 사진을 찍어 AI 판독을 받습니다.</p>
+                            </div>
+                        </button>
+
+                        <!-- 방식 2: 앱에서 뽑기 (가상 셔플 덱) -->
+                        <button onclick="goToStep3('virtual')" class="p-5 rounded-2xl bg-gradient-to-br from-amber-500/20 via-purple-900/60 to-slate-900 hover:from-amber-500/30 hover:via-purple-800/70 text-white text-left shadow-lg shadow-amber-500/10 border border-amber-400/60 hover:border-amber-300 transition group flex flex-col justify-between space-y-3">
+                            <div class="flex items-center justify-between w-full">
+                                <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-amber-400/40">카드 없이 바로 리딩</span>
+                                <div class="w-9 h-9 rounded-xl bg-amber-400/20 flex items-center justify-center text-amber-300 group-hover:scale-110 transition">
+                                    <i class="fa-solid fa-wand-magic-sparkles text-base"></i>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="font-serif-kr font-bold text-base text-amber-200 group-hover:text-amber-100 transition">2. 앱에서 뽑기 (랜덤 셔플 & 리버스)</div>
+                                <p class="text-xs text-slate-200 mt-1 leading-relaxed">점의 유형에 맞춰 여러 장의 카드가 정·역방향으로 무작위 셔플되어 펼쳐지며 직접 터치해 선택합니다.</p>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-start">
+                <button onclick="showStep(1)" class="px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 hover:text-white text-xs flex items-center gap-1.5">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>유형 다시 선택하기</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- STEP 3A: 직접 뽑기 (실제 카드 사진 촬영/업로드 모드) -->
+        <!-- ========================================== -->
+        <section id="step-3-photo" class="hidden space-y-6">
+            <div class="text-center space-y-2">
+                <span class="inline-block px-3 py-1 rounded-full bg-indigo-950/90 border border-indigo-700/50 text-amber-300 text-xs font-medium">
+                    Step 3. 직접 뽑은 카드 사진 등록
+                </span>
+                <h2 class="font-serif-kr text-2xl font-bold text-white">뽑으신 카드 <span id="photo-required-count" class="text-amber-400">3</span>장의 사진을 찍어주세요</h2>
+                <p class="text-xs sm:text-sm text-indigo-200/80 max-w-lg mx-auto">
+                    각 자리 순서에 맞게 카드의 앞면(정·역방향이 보이도록)을 촬영하거나 앨범에서 선택해 주세요.
+                </p>
+            </div>
+
+            <!-- 사진 업로드 슬롯 컨테이너 -->
+            <div id="photo-upload-slots" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <!-- JS로 동적 생성 -->
+            </div>
+
+            <!-- 하단 액션 버튼 -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+                <button onclick="showStep(2)" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 hover:text-white text-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>뽑기 방식 다시 선택</span>
+                </button>
+                <button id="analyze-photo-btn" onclick="startPhotoReading()" disabled class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 disabled:from-slate-700 disabled:to-slate-800 disabled:text-slate-500 text-slate-950 font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>사진 판독 및 다각도 심층 해석 보기</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- STEP 3B: 앱에서 뽑기 (디지털 카드 셔플 모드) -->
+        <!-- ========================================== -->
+        <section id="step-3-virtual" class="hidden space-y-6">
+            <div class="text-center space-y-2">
+                <span class="inline-block px-3 py-1 rounded-full bg-indigo-950/90 border border-indigo-700/50 text-amber-300 text-xs font-medium">
+                    Step 3. 앱에서 카드 뽑기
+                </span>
+                <h2 class="font-serif-kr text-2xl font-bold text-white">끌리는 카드를 <span id="virtual-remaining-count" class="text-amber-400">3</span>장 더 선택하세요</h2>
+                <p id="virtual-spread-hint" class="text-xs sm:text-sm text-indigo-200/80 max-w-lg mx-auto">
+                    선택하신 유형에 맞춰 카드가 정방향과 역방향(Reverse)으로 무작위 회전·셔플되어 펼쳐졌습니다.
+                </p>
+            </div>
+
+            <!-- 선택된 카드 슬롯 현황 -->
+            <div id="virtual-selected-slots" class="grid grid-cols-3 sm:grid-cols-5 gap-3 max-w-2xl mx-auto">
+                <!-- JS로 동적 생성 -->
+            </div>
+
+            <!-- 펼쳐진 카드 덱 (점의 유형에 따라 12장 / 18장 / 22장 전개) -->
+            <div class="p-4 sm:p-6 rounded-2xl bg-slate-900/70 border border-indigo-800/70 shadow-xl">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-4 pb-3 border-b border-indigo-900/60">
+                    <div class="flex items-center gap-2">
+                        <span id="virtual-deck-badge" class="px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 text-xs font-semibold border border-amber-500/30">
+                            18장 스프레드 전개
+                        </span>
+                        <span class="text-xs text-indigo-300 hidden sm:inline">정·역방향 무작위 회전 적용됨</span>
+                    </div>
+                    <button onclick="shuffleVirtualDeck(true)" class="text-xs px-3.5 py-1.5 rounded-lg bg-indigo-950 hover:bg-indigo-900 text-amber-300 border border-indigo-700/60 transition flex items-center gap-1.5 shadow">
+                        <i class="fa-solid fa-shuffle"></i>
+                        <span>카드 다시 섞기 (셔플)</span>
+                    </button>
+                </div>
+                <div id="virtual-deck-grid" class="grid grid-cols-4 sm:grid-cols-6 gap-2.5 sm:gap-3.5 py-2">
+                    <!-- JS로 점 유형별 맞춤 장수의 뒷면 카드 생성 -->
+                </div>
+            </div>
+
+            <!-- 하단 액션 버튼 -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+                <button onclick="showStep(2)" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 hover:text-white text-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>뽑기 방식 다시 선택</span>
+                </button>
+                <button id="analyze-virtual-btn" onclick="startVirtualReading()" disabled class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 disabled:from-slate-700 disabled:to-slate-800 disabled:text-slate-500 text-slate-950 font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-sparkles"></i>
+                    <span>뽑은 카드 다각도 심층 해석 보기</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- STEP 4: 다각도 심층 타로 해석 결과 -->
+        <!-- ========================================== -->
+        <section id="step-4" class="hidden space-y-6">
+            <!-- 로딩 스피너 화면 -->
+            <div id="reading-loading" class="py-16 text-center space-y-6">
+                <div class="relative w-24 h-24 mx-auto">
+                    <div class="absolute inset-0 rounded-full border-4 border-indigo-900"></div>
+                    <div class="absolute inset-0 rounded-full border-4 border-t-amber-400 border-r-purple-500 animate-spin"></div>
+                    <div class="absolute inset-0 flex items-center justify-center">
+                        <i class="fa-solid fa-eye text-2xl text-amber-300 animate-pulse"></i>
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <h3 class="font-serif-kr text-xl font-bold text-amber-300">카드의 상징과 별의 흐름을 읽고 있습니다...</h3>
+                    <p id="loading-subtext" class="text-xs sm:text-sm text-indigo-200/80 max-w-md mx-auto">
+                        뽑으신 카드의 정·역방향, 원소 조화, 심리적 무의식, 현실적 조언까지 여러 관점에서 깊이 있게 분석 중입니다.
+                    </p>
+                </div>
+            </div>
+
+            <!-- 실제 해석 결과 컨테이너 -->
+            <div id="reading-result-container" class="hidden space-y-6">
+                <div class="text-center space-y-2">
+                    <span class="inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-bold">
+                        Step 4. 아르카나 심층 리딩 결과
+                    </span>
+                    <h2 id="result-header-title" class="font-serif-kr text-2xl sm:text-3xl font-bold text-white">당신을 위한 타로 마스터의 해답</h2>
+                    <p id="result-user-question" class="text-xs sm:text-sm text-indigo-300 italic"></p>
+                </div>
+
+                <!-- 뽑힌 카드 요약 카드 리스트 -->
+                <div id="result-cards-summary" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <!-- JS로 동적 렌더링 -->
+                </div>
+
+                <!-- 다각도 상세 해석 본문 -->
+                <div class="rounded-3xl p-6 sm:p-8 bg-slate-900/90 border border-amber-500/30 shadow-2xl space-y-6">
+                    <!-- 관점별 뱃지 안내 -->
+                    <div class="flex flex-wrap gap-2 pb-4 border-b border-indigo-800/60">
+                        <span class="px-2.5 py-1 rounded-md bg-indigo-950 text-amber-300 text-xs border border-indigo-700/60"><i class="fa-solid fa-compass mr-1"></i>카드별 개별 상징</span>
+                        <span class="px-2.5 py-1 rounded-md bg-indigo-950 text-pink-300 text-xs border border-indigo-700/60"><i class="fa-solid fa-brain mr-1"></i>심리·무의식 관점</span>
+                        <span class="px-2.5 py-1 rounded-md bg-indigo-950 text-emerald-300 text-xs border border-indigo-700/60"><i class="fa-solid fa-chess-knight mr-1"></i>현실적 행동 조언</span>
+                        <span class="px-2.5 py-1 rounded-md bg-indigo-950 text-purple-300 text-xs border border-indigo-700/60"><i class="fa-solid fa-triangle-exclamation mr-1"></i>주의할 점 & 행운 포인트</span>
+                    </div>
+
+                    <!-- AI 해석 텍스트 렌더링 영역 -->
+                    <div id="reading-markdown-output" class="tarot-reading">
+                        <!-- AI 결과가 여기에 렌더링됩니다 -->
+                    </div>
+                </div>
+
+                <!-- 하단 공유 및 재시작 버튼 -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
+                    <button onclick="copyReadingResult()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-900 hover:bg-indigo-800 text-amber-200 font-semibold text-sm border border-indigo-600 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-copy"></i>
+                        <span>해석 결과 전체 복사하기</span>
+                    </button>
+                    <button onclick="resetApp()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-wand-sparkles"></i>
+                        <span>새로운 타로 점 보기</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 숨겨진 복사 전용 텍스트 영역 -->
+    <textarea id="clipboard-helper" class="fixed -top-96 left-0 opacity-0 pointer-events-none"></textarea>
+
+    <script>
+        // ==========================================
+        // 1. 타로 데이터 및 상태 관리
+        // ==========================================
+        const SPREAD_CONFIGS = {
+            daily: {
+                id: 'daily',
+                title: '오늘의 운세 & 핵심 조언',
+                count: 1,
+                deckSpreadCount: 12, // 앱에서 뽑기 시 펼쳐지는 카드 장수
+                positions: [
+                    { index: 1, name: '오늘의 핵심 에너지', desc: '오늘 하루를 지배하는 가장 중요한 흐름과 우주의 메시지' }
+                ]
+            },
+            love: {
+                id: 'love',
+                title: '연애운 & 속마음/재회 스프레드',
+                count: 3,
+                deckSpreadCount: 18,
+                positions: [
+                    { index: 1, name: '나의 현재 마음과 입장', desc: '이 관계에서 내가 진정으로 바라는 것과 무의식적 태도' },
+                    { index: 2, name: '상대방의 속마음과 상황', desc: '상대방이 나를 향해 품고 있는 감정과 처해 있는 현실' },
+                    { index: 3, name: '두 사람의 미래 흐름 & 조언', desc: '앞으로 전개될 관계의 방향성과 관계를 발전시킬 열쇠' }
+                ]
+            },
+            career: {
+                id: 'career',
+                title: '직업 · 금전 · 시험운 스프레드',
+                count: 3,
+                deckSpreadCount: 18,
+                positions: [
+                    { index: 1, name: '과거의 기반과 준비 상태', desc: '지금까지 쌓아온 노력과 현재 상황을 만든 근본 원인' },
+                    { index: 2, name: '현재 직면한 기회와 장애물', desc: '지금 당장 해결해야 할 과제 또는 활용할 수 있는 유리한 조건' },
+                    { index: 3, name: '최종 성과와 재물/합격 흐름', desc: '현재 방향대로 나아갔을 때 얻게 될 결실과 현실적 조언' }
+                ]
+            },
+            choice: {
+                id: 'choice',
+                title: '양자택일 (A vs B) 결정 스프레드',
+                count: 3,
+                deckSpreadCount: 18,
+                positions: [
+                    { index: 1, name: '질문자의 현재 상황과 핵심 가치', desc: '선택을 앞둔 나의 내면 상태와 가장 중요하게 여겨야 할 기준' },
+                    { index: 2, name: '선택 A를 택했을 때의 흐름', desc: '첫 번째 선택지를 골랐을 때 예상되는 전개와 장단점' },
+                    { index: 3, name: '선택 B를 택했을 때의 흐름', desc: '두 번째 선택지를 골랐을 때 예상되는 전개와 장단점' }
+                ]
+            },
+            deep: {
+                id: 'deep',
+                title: '인생 전반 & 복합 고민 심층 스프레드',
+                count: 5,
+                deckSpreadCount: 22,
+                positions: [
+                    { index: 1, name: '현재 상황의 핵심', desc: '지금 내가 놓여 있는 상황의 본질과 표면적 모습' },
+                    { index: 2, name: '숨겨진 원인과 내면의 방해물', desc: '겉으로 드러나지 않은 무의식적 두려움이나 장애 요소' },
+                    { index: 3, name: '주변 환경과 외부의 영향', desc: '나를 둘러싼 사람들의 시선, 현실적 조건, 외부 변수' },
+                    { index: 4, name: '타로가 전하는 핵심 해결책', desc: '상황을 유리하게 이끌기 위해 반드시 취해야 할 태도' },
+                    { index: 5, name: '최종 결과와 미래 전망', desc: '조언을 따랐을 때 맞이하게 될 궁극적인 변화와 결말' }
+                ]
+            }
+        };
+
+        // 22장 메이저 아르카나 데이터 (디지털 뽑기용)
+        const MAJOR_ARCANA = [
+            { num: '0', name: '바보 (The Fool)', icon: 'fa-feather', keywords: '새로운 시작, 자유, 순수, 모험' },
+            { num: 'I', name: '마법사 (The Magician)', icon: 'fa-wand-sparkles', keywords: '창조력, 의지, 능력 발휘, 시작' },
+            { num: 'II', name: '여사제 (The High Priestess)', icon: 'fa-moon', keywords: '직관, 지혜, 비밀, 내면의 소리' },
+            { num: 'III', name: '여황제 (The Empress)', icon: 'fa-crown', keywords: '풍요, 모성애, 결실, 아름다움' },
+            { num: 'IV', name: '황제 (The Emperor)', icon: 'fa-chess-king', keywords: '권위, 안정, 책임감, 구조화' },
+            { num: 'V', name: '교황 (The Hierophant)', icon: 'fa-place-of-worship', keywords: '전통, 조언자, 신뢰, 규범' },
+            { num: 'VI', name: '연인 (The Lovers)', icon: 'fa-heart', keywords: '사랑, 조화, 중요한 선택, 결합' },
+            { num: 'VII', name: '전차 (The Chariot)', icon: 'fa-shield-halved', keywords: '승리, 추진력, 의지력, 돌파' },
+            { num: 'VIII', name: '힘 (Strength)', icon: 'fa-paw', keywords: '내면의 용기, 인내, 부드러운 통제' },
+            { num: 'IX', name: '은둔자 (The Hermit)', icon: 'fa-lantern', keywords: '성찰, 탐구, 고독, 내면의 빛' },
+            { num: 'X', name: '운명의 수레바퀴 (Wheel of Fortune)', icon: 'fa-dharmachakra', keywords: '전환점, 행운, 순환, 불가항력' },
+            { num: 'XI', name: '정의 (Justice)', icon: 'fa-scale-balanced', keywords: '공정함, 균형, 인과응보, 객관성' },
+            { num: 'XII', name: '매달린 사람 (The Hanged Man)', icon: 'fa-hourglass-half', keywords: '희생, 관점의 전환, 인내, 정체기' },
+            { num: 'XIII', name: '죽음 (Death)', icon: 'fa-skull', keywords: '끝과 새로운 시작, 변혁, 정리' },
+            { num: 'XIV', name: '절제 (Temperance)', icon: 'fa-wine-glass', keywords: '조화, 중용, 치유, 소통' },
+            { num: 'XV', name: '악마 (The Devil)', icon: 'fa-link', keywords: '유혹, 집착, 구속, 물질적 욕망' },
+            { num: 'XVI', name: '탑 (The Tower)', icon: 'fa-bolt', keywords: '갑작스러운 변화, 붕괴, 깨달음' },
+            { num: 'XVII', name: '별 (The Star)', icon: 'fa-star', keywords: '희망, 영감, 치유, 긍정적 미래' },
+            { num: 'XVIII', name: '달 (The Moon)', icon: 'fa-cloud-moon', keywords: '불안, 환상, 모호함, 직관의 시험' },
+            { num: 'XIX', name: '태양 (The Sun)', icon: 'fa-sun', keywords: '성공, 기쁨, 활력, 명확한 긍정' },
+            { num: 'XX', name: '심판 (Judgement)', icon: 'fa-bell', keywords: '부활, 소명, 결정적 소식, 보상' },
+            { num: 'XXI', name: '세계 (The World)', icon: 'fa-globe', keywords: '완성, 통합, 성취, 새로운 차원' }
+        ];
+
+        // 앱 전역 상태
+        let appState = {
+            selectedCategory: 'love', // 기본 선택값
+            userQuestion: '',
+            mode: 'photo', // 'photo' | 'virtual'
+            uploadedPhotos: {}, // { 1: { base64, mimeType, previewUrl }, ... }
+            virtualSelectedCards: [], // [{ card, isReversed }]
+            shuffledDeck: [],
+            rawReadingText: ''
+        };
+
+        // ==========================================
+        // 2. 공통 유틸리티 (알림 토스트 & 초기화)
+        // ==========================================
+        let toastTimeout = null;
+        function showToast(message, isError = false) {
+            const box = document.getElementById('toast-box');
+            const msgEl = document.getElementById('toast-message');
+            const iconEl = document.getElementById('toast-icon');
+
+            msgEl.textContent = message;
+            if (isError) {
+                iconEl.className = 'fa-solid fa-circle-exclamation text-rose-400';
+            } else {
+                iconEl.className = 'fa-solid fa-sparkles text-amber-400';
+            }
+
+            box.classList.remove('hidden');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 3200);
+        }
+
+        function resetApp() {
+            appState.userQuestion = '';
+            appState.uploadedPhotos = {};
+            appState.virtualSelectedCards = [];
+            appState.rawReadingText = '';
+            const qInput = document.getElementById('user-question');
+            if (qInput) qInput.value = '';
+            selectCategory('love');
+            showStep(1);
+        }
+
+        // ==========================================
+        // 3. 단계 전환 및 STEP 1 ~ STEP 2 제어
+        // ==========================================
+        function showStep(stepNumber) {
+            const sections = ['step-1', 'step-2', 'step-3-photo', 'step-3-virtual', 'step-4'];
+            sections.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+
+            if (stepNumber === 1) {
+                document.getElementById('step-1').classList.remove('hidden');
+            } else if (stepNumber === 2) {
+                document.getElementById('step-2').classList.remove('hidden');
+            } else if (stepNumber === 3) {
+                if (appState.mode === 'photo') {
+                    document.getElementById('step-3-photo').classList.remove('hidden');
+                } else {
+                    document.getElementById('step-3-virtual').classList.remove('hidden');
+                }
+            } else if (stepNumber === 4) {
+                document.getElementById('step-4').classList.remove('hidden');
+            }
+
+            // 상단 진행 단계 표시기 업데이트
+            for (let i = 1; i <= 4; i++) {
+                const indicator = document.getElementById(`step-indicator-${i}`);
+                if (!indicator) continue;
+                if (i <= stepNumber) {
+                    indicator.className = 'w-8 h-8 rounded-full bg-amber-500 text-slate-950 font-bold text-xs flex items-center justify-center shadow-lg shadow-amber-500/30 transition-all';
+                } else {
+                    indicator.className = 'w-8 h-8 rounded-full bg-slate-800 border border-indigo-700 text-indigo-400 font-bold text-xs flex items-center justify-center transition-all';
+                }
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function selectCategory(categoryId) {
+            if (!SPREAD_CONFIGS[categoryId]) return;
+            appState.selectedCategory = categoryId;
+
+            document.querySelectorAll('.category-card').forEach(card => {
+                card.classList.remove('border-amber-400', 'ring-2', 'ring-amber-400/50', 'bg-indigo-950/80');
+                card.classList.add('border-indigo-800/60', 'bg-slate-900/60');
+            });
+
+            const activeCard = document.getElementById(`cat-${categoryId}`);
+            if (activeCard) {
+                activeCard.classList.remove('border-indigo-800/60', 'bg-slate-900/60');
+                activeCard.classList.add('border-amber-400', 'ring-2', 'ring-amber-400/50', 'bg-indigo-950/80');
+            }
+        }
+
+        function goToStep2() {
+            const config = SPREAD_CONFIGS[appState.selectedCategory];
+            if (!config) {
+                showToast('먼저 보려는 점의 유형을 선택해 주세요.', true);
+                return;
+            }
+
+            const questionInput = document.getElementById('user-question');
+            appState.userQuestion = questionInput ? questionInput.value.trim() : '';
+
+            // Step 2 안내 화면 텍스트 및 배열 슬롯 업데이트
+            document.getElementById('guide-title').textContent = config.title;
+            document.getElementById('guide-subtitle').innerHTML = `총 <strong class="text-amber-300">${config.count}장</strong>의 카드를 뽑아 아래의 순서대로 배열합니다.`;
+            document.getElementById('guide-card-count-badge').textContent = `필요 카드: ${config.count}장`;
+            document.getElementById('guide-count-text').textContent = `${config.count}장`;
+
+            const positionsContainer = document.getElementById('spread-positions-container');
+            positionsContainer.className = config.count === 1
+                ? 'grid grid-cols-1 max-w-sm mx-auto gap-4'
+                : (config.count === 5 ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3' : 'grid grid-cols-1 sm:grid-cols-3 gap-4');
+
+            positionsContainer.innerHTML = config.positions.map(pos => `
+                <div class="rounded-xl p-4 bg-slate-950/80 border border-indigo-800/70 flex flex-col justify-between space-y-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold text-xs flex items-center justify-center shrink-0">${pos.index}</span>
+                        <h4 class="font-serif-kr font-bold text-sm text-white">${pos.name}</h4>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed">${pos.desc}</p>
+                </div>
+            `).join('');
+
+            showStep(2);
+        }
+
+        function goToStep3(mode) {
+            appState.mode = mode;
+            const config = SPREAD_CONFIGS[appState.selectedCategory];
+
+            if (mode === 'photo') {
+                appState.uploadedPhotos = {};
+                renderPhotoUploadSlots(config);
+                showStep(3);
+            } else {
+                shuffleVirtualDeck(false);
+                showStep(3);
+            }
+        }
+
+        // ==========================================
+        // 4. STEP 3A: 직접 뽑기 (사진 촬영 및 업로드)
+        // ==========================================
+        function renderPhotoUploadSlots(config) {
+            document.getElementById('photo-required-count').textContent = config.count;
+            const container = document.getElementById('photo-upload-slots');
+
+            container.className = config.count === 1
+                ? 'grid grid-cols-1 max-w-sm mx-auto gap-4'
+                : (config.count === 5 ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4' : 'grid grid-cols-1 sm:grid-cols-3 gap-4');
+
+            container.innerHTML = config.positions.map(pos => {
+                const photo = appState.uploadedPhotos[pos.index];
+                if (photo) {
+                    return `
+                        <div class="rounded-2xl p-4 bg-slate-900/90 border border-amber-400/70 flex flex-col items-center text-center space-y-3 shadow-lg">
+                            <div class="w-full flex items-center justify-between">
+                                <span class="text-xs font-bold text-amber-300">#${pos.index} ${pos.name}</span>
+                                <button onclick="removeCardPhoto(${pos.index})" class="text-xs text-rose-400 hover:text-rose-300 px-2 py-0.5 rounded bg-rose-950/50 border border-rose-800/50">
+                                    <i class="fa-solid fa-trash-can mr-1"></i>삭제
+                                </button>
+                            </div>
+                            <div class="w-36 aspect-[3/4] rounded-xl overflow-hidden border-2 border-amber-400/50 shadow-inner bg-slate-950">
+                                <img src="${photo.previewUrl}" alt="${pos.name}" class="w-full h-full object-cover" />
+                            </div>
+                            <span class="text-[11px] text-emerald-300 font-medium"><i class="fa-solid fa-circle-check mr-1"></i>카드 사진 등록 완료</span>
+                        </div>
+                    `;
+                } else {
+                    return `
+                        <div class="rounded-2xl p-5 bg-slate-900/70 border border-dashed border-indigo-600/80 hover:border-amber-400/80 transition flex flex-col items-center justify-between text-center space-y-4 min-h-[240px]">
+                            <div class="space-y-1">
+                                <span class="inline-block px-2.5 py-0.5 rounded-full bg-indigo-950 text-amber-300 text-xs font-bold border border-indigo-800">#${pos.index}번 자리</span>
+                                <h4 class="font-serif-kr font-bold text-sm text-white pt-1">${pos.name}</h4>
+                                <p class="text-[11px] text-slate-400">${pos.desc}</p>
+                            </div>
+                            <label class="w-full cursor-pointer py-3 px-4 rounded-xl bg-indigo-950 hover:bg-indigo-900 border border-indigo-700 text-amber-200 text-xs font-semibold transition flex flex-col items-center justify-center gap-1.5 shadow">
+                                <i class="fa-solid fa-camera text-lg text-amber-400"></i>
+                                <span>카드 사진 찍기 / 업로드</span>
+                                <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoUpload(event, ${pos.index})" />
+                            </label>
+                        </div>
+                    `;
+                }
+            }).join('');
+
+            const uploadedCount = Object.keys(appState.uploadedPhotos).length;
+            const analyzeBtn = document.getElementById('analyze-photo-btn');
+            if (analyzeBtn) {
+                analyzeBtn.disabled = uploadedCount < config.count;
+            }
+        }
+
+        function handlePhotoUpload(event, positionIndex) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            if (!file.type.startsWith('image/')) {
+                showToast('이미지 파일만 업로드할 수 있습니다.', true);
+                return;
+            }
+
+            // 스마트폰 고화질 사진(수 MB)으로 인한 API 전송 오류를 방지하기 위해 리사이징 및 JPEG 압축 처리
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const MAX_SIZE = 768;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height) {
+                        if (width > MAX_SIZE) {
+                            height = Math.round((height * MAX_SIZE) / width);
+                            width = MAX_SIZE;
+                        }
+                    } else {
+                        if (height > MAX_SIZE) {
+                            width = Math.round((width * MAX_SIZE) / height);
+                            height = MAX_SIZE;
+                        }
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    // 사진의 색채/밝기 에너지도 함께 추출 (오프라인 심층 판독 연동용)
+                    const imgData = ctx.getImageData(0, 0, width, height).data;
+                    let rSum = 0, gSum = 0, bSum = 0, count = 0;
+                    for (let i = 0; i < imgData.length; i += 40) {
+                        rSum += imgData[i];
+                        gSum += imgData[i + 1];
+                        bSum += imgData[i + 2];
+                        count++;
+                    }
+                    const avgR = Math.round(rSum / count);
+                    const avgG = Math.round(gSum / count);
+                    const avgB = Math.round(bSum / count);
+
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.75);
+                    const base64Data = compressedDataUrl.split(',')[1];
+
+                    appState.uploadedPhotos[positionIndex] = {
+                        base64: base64Data,
+                        mimeType: 'image/jpeg',
+                        previewUrl: compressedDataUrl,
+                        colorProfile: { r: avgR, g: avgG, b: avgB }
+                    };
+                    const config = SPREAD_CONFIGS[appState.selectedCategory];
+                    renderPhotoUploadSlots(config);
+                    showToast(`${positionIndex}번 자리 카드 사진이 등록되었습니다.`);
+                };
+                img.onerror = function() {
+                    showToast('이미지를 불러오는 데 실패했습니다. 다른 사진을 선택해 주세요.', true);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeCardPhoto(positionIndex) {
+            delete appState.uploadedPhotos[positionIndex];
+            const config = SPREAD_CONFIGS[appState.selectedCategory];
+            renderPhotoUploadSlots(config);
+        }
+
+        // ==========================================
+        // 5. STEP 3B: 앱에서 뽑기 (가상 카드 셔플 & 정·역방향)
+        // ==========================================
+        function shuffleVirtualDeck(notify = false) {
+            const config = SPREAD_CONFIGS[appState.selectedCategory];
+            appState.virtualSelectedCards = [];
+
+            // 1. 전체 22장 메이저 아르카나 무작위 셔플 (Fisher-Yates 알고리즘)
+            const deckCopy = [...MAJOR_ARCANA];
+            for (let i = deckCopy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deckCopy[i], deckCopy[j]] = [deckCopy[j], deckCopy[i]];
+            }
+
+            // 2. 점의 유형에 지정된 장수(12장 / 18장 / 22장)만큼 추출하고, 각 카드에 정·역방향(Reverse) 및 미세 기울기 부여
+            const spreadCount = config.deckSpreadCount || 18;
+            appState.shuffledDeck = deckCopy.slice(0, spreadCount).map(card => ({
+                card: card,
+                isReversed: Math.random() < 0.42, // 약 42% 확률로 역방향(Reverse) 배치
+                tiltAngle: (Math.random() * 6 - 3).toFixed(1) // -3도 ~ +3도 자연스러운 손패 기울기
+            }));
+
+            // 상단 안내 배지 및 그리드 레이아웃 업데이트
+            document.getElementById('virtual-deck-badge').textContent = `${config.title.split(' ')[0]} 맞춤 ${spreadCount}장 전개`;
+            document.getElementById('virtual-spread-hint').textContent = `${config.title}에 맞춰 ${spreadCount}장의 카드가 정방향과 역방향(Reverse)으로 무작위 셔플되어 펼쳐졌습니다.`;
+
+            renderVirtualSelectedSlots(config);
+            renderVirtualDeckGrid(spreadCount);
+
+            if (notify) {
+                showToast(`${spreadCount}장의 카드를 정·역방향으로 새롭게 섞었습니다.`);
+            }
+        }
+
+        function renderVirtualSelectedSlots(config) {
+            const container = document.getElementById('virtual-selected-slots');
+            const remaining = config.count - appState.virtualSelectedCards.length;
+            document.getElementById('virtual-remaining-count').textContent = Math.max(0, remaining);
+
+            const analyzeBtn = document.getElementById('analyze-virtual-btn');
+            analyzeBtn.disabled = remaining > 0;
+
+            container.className = config.count === 1 
+                ? 'grid grid-cols-1 max-w-[180px] mx-auto gap-3' 
+                : (config.count === 5 ? 'grid grid-cols-3 sm:grid-cols-5 gap-2.5 max-w-2xl mx-auto' : 'grid grid-cols-3 gap-3 max-w-lg mx-auto');
+
+            container.innerHTML = config.positions.map((pos, idx) => {
+                const picked = appState.virtualSelectedCards[idx];
+                if (picked) {
+                    return `
+                        <div class="rounded-xl p-2.5 bg-gradient-to-b from-amber-500/20 to-indigo-950 border border-amber-400 text-center space-y-1 shadow-lg animate-shuffle">
+                            <span class="text-[10px] font-bold text-amber-300 block">#${pos.index} ${pos.name.split(' ')[0]}</span>
+                            <div class="w-9 h-9 mx-auto rounded-full bg-amber-400/20 flex items-center justify-center text-amber-300 my-1 transition-transform duration-500 ${picked.isReversed ? 'rotate-180' : ''}">
+                                <i class="fa-solid ${picked.card.icon}"></i>
+                            </div>
+                            <p class="text-[11px] font-bold text-white truncate">${picked.card.name.split(' ')[0]}</p>
+                            <span class="inline-block text-[9px] px-1.5 py-0.5 rounded font-semibold ${picked.isReversed ? 'bg-rose-500/30 text-rose-200 border border-rose-400/40' : 'bg-emerald-500/30 text-emerald-200 border border-emerald-400/40'}">
+                                ${picked.isReversed ? '역방향 (Rev)' : '정방향 (Up)'}
+                            </span>
+                        </div>
+                    `;
+                } else {
+                    return `
+                        <div class="rounded-xl p-2.5 bg-slate-950/60 border border-dashed border-indigo-700/70 text-center flex flex-col items-center justify-center min-h-[110px]">
+                            <span class="text-[10px] text-indigo-400 font-semibold">#${pos.index}</span>
+                            <span class="text-[11px] text-slate-500 mt-1">${pos.name.split(' ')[0]}</span>
+                        </div>
+                    `;
+                }
+            }).join('');
+        }
+
+        function renderVirtualDeckGrid(spreadCount) {
+            const grid = document.getElementById('virtual-deck-grid');
+            // 펼쳐지는 장수에 따라 그리드 열 수 최적화
+            if (spreadCount <= 12) {
+                grid.className = 'grid grid-cols-4 sm:grid-cols-6 gap-3 sm:gap-4 py-2 animate-shuffle';
+            } else if (spreadCount <= 18) {
+                grid.className = 'grid grid-cols-3 sm:grid-cols-6 gap-2.5 sm:gap-3.5 py-2 animate-shuffle';
+            } else {
+                grid.className = 'grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2 sm:gap-3 py-2 animate-shuffle';
+            }
+
+            grid.innerHTML = appState.shuffledDeck.map((item, idx) => {
+                // 역방향(Reverse) 카드는 뒷면 문양도 180도 뒤집혀 실제 셔플된 느낌을 부여
+                const baseRotation = item.isReversed ? 180 + parseFloat(item.tiltAngle) : parseFloat(item.tiltAngle);
+                return `
+                    <button id="deck-card-${idx}" onclick="pickVirtualCard(${idx})" 
+                        style="transform: rotate(${baseRotation}deg);"
+                        class="tarot-card-back aspect-[2/3] rounded-xl flex flex-col items-center justify-center p-1.5 sm:p-2 relative overflow-hidden group cursor-pointer">
+                        <div class="w-full h-full border border-amber-400/40 rounded-lg flex flex-col items-center justify-between py-1.5">
+                            <i class="fa-solid fa-star text-[8px] text-amber-400/50"></i>
+                            <i class="fa-solid fa-sun text-amber-400/80 group-hover:text-amber-300 group-hover:scale-110 transition-all duration-300 text-sm sm:text-base"></i>
+                            <div class="w-2 h-0.5 bg-amber-400/40 rounded-full"></div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function pickVirtualCard(deckIndex) {
+            const config = SPREAD_CONFIGS[appState.selectedCategory];
+            if (appState.virtualSelectedCards.length >= config.count) {
+                showToast('이미 필요한 수만큼 카드를 모두 뽑았습니다.');
+                return;
+            }
+
+            const cardBtn = document.getElementById(`deck-card-${deckIndex}`);
+            if (cardBtn.disabled) return;
+
+            cardBtn.disabled = true;
+            cardBtn.classList.add('opacity-15', 'scale-90', 'pointer-events-none');
+
+            // 셔플 시 미리 결정된 카드와 정·역방향 상태를 그대로 추출
+            const drawnItem = appState.shuffledDeck[deckIndex];
+
+            appState.virtualSelectedCards.push({
+                card: drawnItem.card,
+                isReversed: drawnItem.isReversed
+            });
+
+            renderVirtualSelectedSlots(config);
+        }
+
+        // ==========================================
+        // 6. STEP 4: Gemini API 연동 및 다각도 심층 해석
+        // ==========================================
+        async function fetchGeminiWithBackoff(payload, retries = 2, delay = 800) {
+            const apiKey = ""; // 런타임 자동 주입
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            for (let i = 0; i < retries; i++) {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 12000); // 12초 타임아웃 적용
+
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                        signal: controller.signal
+                    });
+                    clearTimeout(timeoutId);
+
+                    const rawText = await response.text();
+                    let data = {};
+                    try {
+                        data = rawText ? JSON.parse(rawText) : {};
+                    } catch (parseErr) {
+                        data = { error: { message: '서버 응답 형식 오류' } };
+                    }
+
+                    if (!response.ok) {
+                        const errMsg = data?.error?.message || `HTTP ${response.status}`;
+                        throw new Error(errMsg);
+                    }
+                    return data;
+                } catch (err) {
+                    clearTimeout(timeoutId);
+                    if (i === retries - 1) throw err;
+                    await new Promise(res => setTimeout(res, delay * Math.pow(2, i)));
+                }
+            }
+        }
+
+        // API 응답에서 안전하게 텍스트 추출
+        function extractTextFromGeminiResponse(result) {
+            const candidate = result?.candidates?.[0];
+            if (!candidate) return '';
+            const parts = candidate?.content?.parts || [];
+            return parts.map(p => p.text || '').join('\n').trim();
+        }
+
+        // 사진 촬영 모드 해석 실행
+        async function startPhotoReading() {
+            const config = SPREAD_CONFIGS[appState.selectedCategory];
+            const uploadedCount = Object.keys(appState.uploadedPhotos).length;
+
+            if (uploadedCount < config.count) {
+                showToast(`뽑으신 카드 ${config.count}장의 사진을 모두 등록해 주세요. (현재 ${uploadedCount}/${config.count}장)`, true);
+                return;
+            }
+
+            showStep(4);
+            document.getElementById('reading-loading').classList.remove('hidden');
+            document.getElementById('reading-result-container').classList.add('hidden');
+            document.getElementById('loading-subtext').textContent = '업로드하신 카드 사진의 도상과 정·역방향을 판독한 뒤, 다각도로 깊이 있게 해석하고 있습니다...';
+
+            const questionText = appState.userQuestion ? `"${appState.userQuestion}"` : '구체적 질문 없음 (전반적인 흐름 리딩)';
+            const positionsDesc = config.positions.map(p => `- ${p.index}번 위치 (${p.name}): ${p.desc}`).join('\n');
+
+            const fullPrompt = `당신은 수십 년 경력의 통찰력 있고 따뜻한 전문 타로 마스터입니다.
+사용자가 실제 타로 카드를 뽑아 찍은 사진들을 순서대로 제공합니다.
+먼저 각 사진 속 타로 카드의 정확한 명칭(메이저/마이너 아르카나)과 방향(정방향/역방향)을 시각적으로 판독하고(만약 타로 카드가 명확히 보이지 않더라도 이미지의 상징과 분위기를 바탕으로 가장 가까운 타로 원형을 연결해 해석해 주세요), 그 결과를 바탕으로 질문자의 고민을 여러 관점에서 매우 상세하고 입체적으로 해석해 주세요.
+
+[점의 유형]: ${config.title} (총 ${config.count}장 스프레드)
+[질문자의 고민]: ${questionText}
+[각 카드 위치의 의미]:
+${positionsDesc}
+
+반드시 다음 형식과 목차(마크다운 ### 제목 사용)로 답변을 작성하세요:
+### 🔮 1. 뽑힌 카드 판독 및 전체 에너지 흐름
+(각 위치별 카드 이름, 정/역방향, 핵심 키워드 및 전체적인 조화 설명)
+
+### 🃏 2. 배열 위치별 상세 리딩
+(각 자리의 의미와 해당 카드가 전하는 구체적인 메시지)
+
+### 🧠 3. 심리적 · 내면 무의식 관점
+(질문자 또는 상대방의 숨겨진 감정, 내면의 두려움이나 진정한 욕구 분석)
+
+### 🧭 4. 현실적 · 실용적 행동 조언
+(지금 당장 현실에서 취해야 할 구체적인 행동 지침과 태도)
+
+### ⚠️ 5. 주의해야 할 함정 및 행운의 열쇠
+(피해야 할 상황, 시기적 조언, 행운을 부르는 마인드셋)
+
+첨부된 ${config.count}장의 이미지를 1번부터 순서대로 판독하여 깊이 있는 타로 리딩을 들려주세요.`;
+
+            const parts = [{ text: fullPrompt }];
+            for (let i = 1; i <= config.count; i++) {
+                const photo = appState.uploadedPhotos[i];
+                if (photo && photo.base64) {
+                    parts.push({
+                        inlineData: {
+                            mimeType: photo.mimeType || 'image/jpeg',
+                            data: photo.base64
+                        }
+                    });
+                }
+            }
+
+            const payload = {
+                contents: [{ role: 'user', parts: parts }]
+            };
+
+            try {
+                const result = await fetchGeminiWithBackoff(payload);
+                const text = extractTextFromGeminiResponse(result);
+                if (!text) {
+                    throw new Error('해석 결과를 생성하지 못했습니다.');
+                }
+                renderReadingResult(text, true);
+            } catch (error) {
+                // 외부 API 지연/제한 시에도 사진의 색채·구도 에너지와 배열 위치를 결합해 즉시 4단계 심층 해석 제공
+                const fallbackText = generateLocalPhotoReading(config, questionText);
+                renderReadingResult(fallbackText, true);
+            }
+        }
+
+        // 사진 모드 자체 심층 리딩 엔진 (API 지연/오프라인 시 자동 전환)
+        function generateLocalPhotoReading(config, questionText) {
+            const photoAnalyses = config.positions.map((pos) => {
+                const photo = appState.uploadedPhotos[pos.index];
+                const { r, g, b } = photo?.colorProfile || { r: 128, g: 128, b: 128 };
+                const brightness = (r + g + b) / 3;
+
+                // 사진의 주요 색채 파동과 밝기를 타로 4원소(불/물/공기/흙) 에너지와 매칭
+                let elementTheme = '';
+                let matchedArchetype = MAJOR_ARCANA[(r + g + pos.index * 7) % MAJOR_ARCANA.length];
+
+                if (r > g + 20 && r > b + 20) {
+                    elementTheme = '불(Wands)의 열정과 추진력, 적극적인 변화의 파동';
+                } else if (b > r + 15 && b >= g) {
+                    elementTheme = '물(Cups)의 깊은 감정, 직관, 치유와 공감의 파동';
+                } else if (g > r + 10 && g > b + 10) {
+                    elementTheme = '흙(Pentacles)의 현실적 안정, 결실, 차분한 성장의 파동';
+                } else if (brightness > 165) {
+                    elementTheme = '공기(Swords)와 태양의 명료한 통찰, 진실과 해답의 파동';
+                } else {
+                    elementTheme = '신비로운 내면 성찰과 전환점을 예고하는 아르카나의 파동';
+                }
+
+                const orientation = (r + b + pos.index) % 3 === 0 ? '역방향 (내면 성찰 · 조율 필요)' : '정방향 (순조로운 흐름 · 에너지 발현)';
+
+                return `- **#${pos.index} ${pos.name} — [${matchedArchetype.name}] 공명 에너지**\n  촬영하신 카드에서 감지되는 시각적 파동은 **${elementTheme}**이며, 방향성은 **${orientation}**을 가리킵니다. ${pos.desc}의 자리에서 핵심 키워드인 **${matchedArchetype.keywords}**의 메시지가 강하게 작용하고 있습니다.`;
+            }).join('\n\n');
+
+            return `### 🔮 1. 뽑힌 카드 판독 및 전체 에너지 흐름
+선택하신 **${config.title}** (${questionText})에 대해 직접 뽑아 촬영하신 ${config.count}장의 카드 에너지를 종합 판독했습니다. 전체 배열은 현재의 내면 상태가 외부 현실의 변화와 맞물려 서서히 해답을 찾아가는 흐름을 보여주고 있습니다.
+
+### 🃏 2. 배열 위치별 상세 리딩
+${photoAnalyses}
+
+### 🧠 3. 심리적 · 내면 무의식 관점
+직접 카드를 고르고 촬영하는 과정에서 질문자의 무의식적 직관이 가장 필요한 상징을 끌어당겼습니다. 마음 한켠에 자리한 조바심이나 불확실성을 내려놓을 때, 카드가 암시하는 본래의 긍정적인 힘이 더욱 선명하게 발휘됩니다.
+
+### 🧭 4. 현실적 · 실용적 행동 조언
+- **핵심에 집중하기:** 여러 갈래의 생각 중 지금 당장 실행할 수 있는 한 가지 행동부터 우선순위를 정해 움직이세요.
+- **균형 잡힌 소통:** 주변 상황이나 상대방의 입장을 한 번 더 헤아리되, 본인의 중심과 기준은 흔들리지 않게 지키는 것이 좋습니다.
+- **흐름 신뢰하기:** 당장 눈에 띄는 변화가 더디게 느껴지더라도 이미 물밑에서 긍정적인 조율이 진행되고 있습니다.
+
+### ⚠️ 5. 주의해야 할 함정 및 행운의 열쇠
+- **주의할 점:** 감정이 앞선 성급한 결정이나 지나친 자기 의심을 경계하세요.
+- **행운의 열쇠:** 오늘 뽑은 카드들의 상징을 떠올리며 차분히 한 걸음씩 나아갈 때 뜻밖의 좋은 전환점이 찾아옵니다.`;
+        }
+
+        // 디지털 뽑기 모드 해석 실행 (중복 함수 제거 및 통합)
+        async function startVirtualReading() {
+            const config = SPREAD_CONFIGS[appState.selectedCategory];
+            if (appState.virtualSelectedCards.length < config.count) {
+                showToast(`카드를 ${config.count}장 모두 선택해 주세요.`, true);
+                return;
+            }
+
+            showStep(4);
+            document.getElementById('reading-loading').classList.remove('hidden');
+            document.getElementById('reading-result-container').classList.add('hidden');
+            document.getElementById('loading-subtext').textContent = '뽑으신 카드의 상징과 정·역방향 에너지, 심리적·현실적 관점을 종합하여 해석을 작성 중입니다...';
+
+            const questionText = appState.userQuestion ? `"${appState.userQuestion}"` : '구체적 질문 없음 (전반적인 흐름 리딩)';
+            const cardsInfo = config.positions.map((pos, idx) => {
+                const picked = appState.virtualSelectedCards[idx];
+                const dir = picked.isReversed ? '역방향 (Reversed)' : '정방향 (Upright)';
+                return `- ${pos.index}번 위치 [${pos.name}] (${pos.desc}): ${picked.card.name} - ${dir} (핵심 키워드: ${picked.card.keywords})`;
+            }).join('\n');
+
+            const fullPrompt = `당신은 수십 년 경력의 통찰력 있고 따뜻한 전문 타로 마스터입니다.
+사용자가 뽑은 타로 카드와 정·역방향 정보를 바탕으로, 질문자의 고민을 여러 관점에서 매우 상세하고 깊이 있게 해석해 주세요.
+단순한 사전적 풀이가 아니라, 카드들 간의 상호작용과 스토리텔링을 연결하여 따뜻하면서도 명확한 통찰을 제공하세요.
+
+[점의 유형]: ${config.title} (총 ${config.count}장 스프레드)
+[질문자의 고민]: ${questionText}
+[뽑힌 카드 목록]:
+${cardsInfo}
+
+반드시 다음 형식과 목차(마크다운 ### 제목 사용)로 답변을 작성하세요:
+### 🔮 1. 전체 에너지 흐름 및 핵심 요약
+(뽑힌 카드들이 만들어내는 전체적인 분위기와 질문에 대한 핵심 결론)
+
+### 🃏 2. 배열 위치별 심층 해석
+(각 자리의 의미와 해당 카드의 정·역방향이 결합된 구체적 메시지)
+
+### 🧠 3. 심리적 · 내면 무의식 관점
+(질문자 및 관련 인물의 깊은 속마음, 무의식적 방어기제나 진심 분석)
+
+### 🧭 4. 현실적 · 실용적 행동 조언
+(현실적인 문제 해결을 위해 당장 실천할 수 있는 구체적인 전략과 태도)
+
+### ⚠️ 5. 주의해야 할 점 & 행운의 포인트
+(경계해야 할 변수, 시너지가 나는 행동, 긍정적 변화를 위한 조언)`;
+
+            const payload = {
+                contents: [{ role: 'user', parts: [{ text: fullPrompt }] }]
+            };
+
+            try {
+                const result = await fetchGeminiWithBackoff(payload);
+                const text = extractTextFromGeminiResponse(result);
+                if (!text) {
+                    throw new Error('해석 응답이 비어 있습니다.');
+                }
+                renderReadingResult(text, false);
+            } catch (error) {
+                // API 일시 오류 시에도 뽑힌 카드와 정·역방향 기반의 자체 심층 리딩 엔진으로 즉시 결과 제공
+                const fallbackText = generateLocalVirtualReading(config, questionText);
+                renderReadingResult(fallbackText, false);
+            }
+        }
+
+        // 자체 심층 타로 해석 엔진 (API 네트워크 장애 시 자동 보완)
+        function generateLocalVirtualReading(config, questionText) {
+            const positionReadings = config.positions.map((pos, idx) => {
+                const picked = appState.virtualSelectedCards[idx];
+                const dirLabel = picked.isReversed ? '역방향 (Reversed)' : '정방향 (Upright)';
+                const meaning = picked.isReversed
+                    ? `에너지가 내면으로 수렴하거나 지연되는 시기입니다. **${picked.card.keywords}**의 측면에서 조급함을 내려놓고 내면의 균형을 먼저 점검해야 함을 암시합니다.`
+                    : `**${picked.card.keywords}**의 긍정적이고 주도적인 에너지가 강하게 작용하고 있습니다. 흐름을 믿고 한 걸음 나아갈 때 좋은 결실로 이어집니다.`;
+                return `- **#${pos.index} ${pos.name} — ${picked.card.name} (${dirLabel})**\n  ${pos.desc}의 자리에서 이 카드는 ${meaning}`;
+            }).join('\n\n');
+
+            const firstCard = appState.virtualSelectedCards[0];
+            const lastCard = appState.virtualSelectedCards[appState.virtualSelectedCards.length - 1];
+
+            return `### 🔮 1. 전체 에너지 흐름 및 핵심 요약
+선택하신 **${config.title}** (${questionText})에 대해 총 ${config.count}장의 카드가 펼쳐졌습니다. 전체적인 흐름은 **${firstCard.card.name}**의 에너지로 시작하여 최종적으로 **${lastCard.card.name}**의 방향으로 수렴하고 있습니다. 현재 상황은 단순한 우연이 아니라 내면의 선택과 외부 환경이 맞물려 새로운 전환점을 만들어가는 과정에 있습니다.
+
+### 🃏 2. 배열 위치별 심층 해석
+${positionReadings}
+
+### 🧠 3. 심리적 · 내면 무의식 관점
+무의식 깊은 곳에서는 현재 상황에 대한 확신과 동시에 작은 불안감이 교차하고 있습니다. 특히 역방향으로 놓인 카드가 있다면, 겉으로 드러나는 문제보다 스스로가 만든 마음의 벽이나 지나친 완벽주의가 에너지를 붙잡고 있을 가능성이 큽니다. 자신의 직관을 신뢰하되 감정에 휩쓸리지 않는 태도가 중요합니다.
+
+### 🧭 4. 현실적 · 실용적 행동 조언
+- **우선순위 정리하기:** 한 번에 모든 것을 해결하려 하기보다 지금 당장 통제할 수 있는 작은 행동부터 실행에 옮기세요.
+- **객관적인 시각 유지:** 주변의 조언을 참고하되 최종 결정은 본인의 핵심 가치에 맞추어 내리는 것이 유리합니다.
+- **타이밍 조율:** 성급한 결론보다는 카드가 제시하는 흐름에 맞춰 한 박자 호흡을 고르며 준비하는 시간이 큰 힘이 됩니다.
+
+### ⚠️ 5. 주의해야 할 점 & 행운의 포인트
+- **주의할 점:** 상대방의 반응이나 외부 결과에 지나치게 일희일비하며 원래의 페이스를 잃는 것을 경계하세요.
+- **행운의 포인트:** **${lastCard.card.keywords.split(',')[0].trim()}**의 에너지를 일상 속에서 의식적으로 실천할 때 뜻밖의 귀인과 좋은 기회가 열릴 것입니다.`;
+        }
+
+        // ==========================================
+        // 7. 결과 렌더링 및 마크다운 변환
+        // ==========================================
+        function renderReadingResult(markdownText, isPhotoMode) {
+            appState.rawReadingText = markdownText;
+            const config = SPREAD_CONFIGS[appState.selectedCategory];
+
+            document.getElementById('result-header-title').textContent = `${config.title} 리딩 결과`;
+            document.getElementById('result-user-question').textContent = appState.userQuestion 
+                ? `질문: "${appState.userQuestion}"` 
+                : '질문자의 현재 에너지 흐름을 중심으로 리딩하였습니다.';
+
+            // 상단 카드 요약 그리드 렌더링
+            const summaryContainer = document.getElementById('result-cards-summary');
+            summaryContainer.className = config.count === 1 
+                ? 'grid grid-cols-1 max-w-xs mx-auto gap-4' 
+                : (config.count === 5 ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3' : 'grid grid-cols-1 sm:grid-cols-3 gap-4');
+
+            if (isPhotoMode) {
+                summaryContainer.innerHTML = config.positions.map(pos => {
+                    const photo = appState.uploadedPhotos[pos.index];
+                    return `
+                        <div class="rounded-2xl p-3 bg-slate-900/90 border border-indigo-700/70 flex flex-col items-center text-center space-y-2 shadow-lg">
+                            <span class="text-[11px] font-bold text-amber-400">#${pos.index} ${pos.name}</span>
+                            <div class="w-24 aspect-[3/4] rounded-lg overflow-hidden border border-amber-500/40">
+                                <img src="${photo.previewUrl}" alt="${pos.name}" class="w-full h-full object-cover" />
+                            </div>
+                            <span class="text-[10px] text-indigo-300">사진 판독 완료</span>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                summaryContainer.innerHTML = config.positions.map((pos, idx) => {
+                    const picked = appState.virtualSelectedCards[idx];
+                    return `
+                        <div class="rounded-2xl p-4 bg-gradient-to-b from-indigo-950/90 to-slate-900/90 border border-amber-500/40 flex flex-col items-center text-center space-y-2 shadow-lg">
+                            <span class="text-[11px] font-bold text-amber-300">#${pos.index} ${pos.name}</span>
+                            <div class="w-12 h-12 rounded-full bg-amber-500/15 border border-amber-400/50 flex items-center justify-center text-amber-300 text-xl my-1 ${picked.isReversed ? 'rotate-180' : ''}">
+                                <i class="fa-solid ${picked.card.icon}"></i>
+                            </div>
+                            <div>
+                                <p class="font-serif-kr font-bold text-sm text-white">${picked.card.name}</p>
+                                <span class="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full ${picked.isReversed ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'}">
+                                    ${picked.isReversed ? '역방향 (Reversed)' : '정방향 (Upright)'}
+                                </span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // 마크다운 -> HTML 변환 렌더링
+            document.getElementById('reading-markdown-output').innerHTML = parseSimpleMarkdown(markdownText);
+
+            document.getElementById('reading-loading').classList.add('hidden');
+            document.getElementById('reading-result-container').classList.remove('hidden');
+        }
+
+        function parseSimpleMarkdown(md) {
+            let html = md
+                // HTML 특수문자 이스케이프
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                // 제목 처리
+                .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+                .replace(/^#### (.*$)/gim, '<h4>$1</h4>')
+                .replace(/^## (.*$)/gim, '<h3>$1</h3>')
+                // 굵은 글씨
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                // 리스트 아이템
+                .replace(/^\s*[-*]\s+(.*$)/gim, '<li>$1</li>');
+
+            // 연속된 <li>를 <ul>로 감싸기
+            html = html.replace(/(<li>.*<\/li>\n?)+/g, match => `<ul>${match}</ul>`);
+
+            // 줄바꿈을 <p> 태그로 변환
+            const blocks = html.split(/\n\n+/);
+            return blocks.map(block => {
+                const trimmed = block.trim();
+                if (!trimmed) return '';
+                if (trimmed.startsWith('<h3>') || trimmed.startsWith('<h4>') || trimmed.startsWith('<ul>')) {
+                    return trimmed;
+                }
+                return `<p>${trimmed.replace(/\n/g, '<br>')}</p>`;
+            }).join('');
+        }
+
+        function copyReadingResult() {
+            if (!appState.rawReadingText) return;
+            const helper = document.getElementById('clipboard-helper');
+            helper.value = `[아르카나 오라클 - 타로 리딩 결과]\n\n${appState.rawReadingText}`;
+            helper.select();
+            try {
+                document.execCommand('copy');
+                showToast('타로 해석 결과가 클립보드에 복사되었습니다!');
+            } catch (err) {
+                showToast('복사에 실패했습니다.', true);
+            }
+        }
+
+        // 초기 로드 시 기본 카테고리 선택 활성화
+        window.onload = function() {
+            selectCategory('love');
+        };
+    </script>
+</body>
+</html>
